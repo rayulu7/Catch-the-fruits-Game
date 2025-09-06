@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Fruits</title>
+
+   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction:row;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: rgb(163, 158, 158);
+      font-family: 'Poppins';
+    }
+
+    #main-container {
+      position: relative;
+      text-align: center;
+    }
+
+    #game-canvas {
+      border: 2px solid #333;
+      background: #1490c1;
+      max-width: 100%;
+      height: auto;
+    }
+
+    #score {
+      font-size: 45px;
+      margin: 10px 0 0 0;
+    }
+
+    #game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #07ebdb;
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      font-size: 42px;
+      display: none;
+    }
+
+    #restart {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="main-container">
+    <canvas id="game-canvas"></canvas>
+    <div id="score">Score: 0</div>
+    <div id="game-over">
+      Game Over!
+      <button id="restart">Restart</button>
+    </div>
+  </div>
+
+  <script>
+   
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = Math.min(window.innerWidth * 0.9, 400);
+    canvas.height = 600;
+
+    
+    let score = 0;
+    let missed = 0;
+    const maxMissed = 5;
+    let gameOver = false;
+
+    
+    const basket = {
+      x: canvas.width / 2 - 50,
+      y: canvas.height - 50,
+      width: 100,
+      height: 20,
+    };
+
+   
+    const fruitTypes = ["🍎", "🍌", "🍊"];
+    let fruits = [];
+
+    function spawnFruit() {
+      const fruitX = Math.random() * (canvas.width - 30);
+      const fruitSymbol = fruitTypes[Math.floor(Math.random() * fruitTypes.length)];
+      fruits.push({
+        x: fruitX,
+        y: 0,
+        speed: 2 + Math.random() * 2,
+        emoji: fruitSymbol,
+      });
+    }
+
+    function updateGame() {
+      if (gameOver) return;
+
+      fruits.forEach((fruit, index) => {
+        fruit.y += fruit.speed;
+
+       
+        if (fruit.y > canvas.height) {
+          missed++;
+          fruits.splice(index, 1);
+          if (missed >= maxMissed) {
+            gameOver = true;
+            document.getElementById("game-over").style.display = "block";
+          }
+        }
+
+        
+        if (
+          fruit.y + 30 > basket.y &&
+          fruit.x + 30 > basket.x &&
+          fruit.x < basket.x + basket.width
+        ) {
+          score++;
+          document.getElementById("score").innerText = `Score: ${score}`;
+          fruits.splice(index, 1);
+        }
+      });
+
+     
+      if (Math.random() < 0.02) spawnFruit();
+    }
+
+    function drawGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+     
+      ctx.fillStyle = "#0bdb31";
+      ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+
+      
+      ctx.font = "30px Poppins";
+      fruits.forEach(fruit => {
+        ctx.fillText(fruit.emoji, fruit.x, fruit.y + 30);
+      });
+    }
+
+    function gameLoop() {
+      updateGame();
+      drawGame();
+      requestAnimationFrame(gameLoop);
+    }
+    gameLoop();
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" && basket.x > 0) {
+        basket.x -= 10;
+      }
+      if (e.key === "ArrowRight" && basket.x < canvas.width - basket.width) {
+        basket.x += 10;
+      }
+    });
+
+    
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      basket.x = touch.clientX - rect.left - basket.width / 2;
+
+      if (basket.x < 0) basket.x = 0;
+      if (basket.x > canvas.width - basket.width) {
+        basket.x = canvas.width - basket.width;
+      }
+    });
+
+    
+    document.getElementById("restart").addEventListener("click", () => {
+      score = 0;
+      missed = 0;
+      gameOver = false;
+      fruits = [];
+      basket.x = canvas.width / 2 - 50;
+
+      document.getElementById("score").innerText = "Score: 0";
+      document.getElementById("game-over").style.display = "none";
+    });
+
+    
+    window.addEventListener("resize", () => {
+      canvas.width = Math.min(window.innerWidth * 0.9, 400);
+      canvas.height = 600;
+      basket.x = canvas.width / 2 - 50;
+    });
+  </script>
+</body>
+</html>
